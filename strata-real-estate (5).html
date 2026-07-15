@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STRATA — Drawing No. 004</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A1220;
+    --bg-soft:#0F1A2E;
+    --paper:#E9E4D6;
+    --paper-dim:#9AA6B8;
+    --cyan:#7FB4C4;
+    --cyan-bright:#B8DCE6;
+    --rust:#C05A2C;
+    --line:rgba(127,180,196,0.18);
+    --line-strong:rgba(127,180,196,0.35);
+    --grid-size:42px;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+
+  body{
+    background:
+      linear-gradient(var(--line) 1px, transparent 1px) 0 0/var(--grid-size) var(--grid-size),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0/var(--grid-size) var(--grid-size),
+      var(--bg);
+    color:var(--paper);
+    font-family:'Inter',sans-serif;
+    overflow-x:hidden;
+  }
+
+  ::selection{background:var(--rust);color:var(--paper);}
+
+  /* Corner crop marks — architectural drawing convention */
+  .crop{
+    position:fixed;
+    width:22px; height:22px;
+    border:1px solid var(--line-strong);
+    z-index:20;
+    pointer-events:none;
+  }
+  .crop.tl{top:18px; left:18px; border-right:none; border-bottom:none;}
+  .crop.tr{top:18px; right:18px; border-left:none; border-bottom:none;}
+  .crop.bl{bottom:18px; left:18px; border-right:none; border-top:none;}
+  .crop.br{bottom:18px; right:18px; border-left:none; border-top:none;}
+
+  /* Vertical rotated side labels */
+  .side-label{
+    position:fixed;
+    top:50%;
+    z-index:20;
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.7rem;
+    letter-spacing:0.22em;
+    text-transform:uppercase;
+    color:var(--paper-dim);
+    pointer-events:none;
+  }
+  .side-label.left{
+    left:14px;
+    transform:translateY(-50%) rotate(180deg);
+    writing-mode:vertical-rl;
+  }
+  .side-label.right{
+    right:14px;
+    transform:translateY(-50%);
+    writing-mode:vertical-rl;
+  }
+  @media (max-width:720px){ .side-label{display:none;} }
+
+  canvas#scene{
+    position:fixed;
+    top:0; left:0;
+    width:100vw; height:100vh;
+    z-index:0;
+    display:block;
+  }
+
+  .vignette{
+    position:fixed;
+    inset:0;
+    z-index:1;
+    pointer-events:none;
+    background:
+      radial-gradient(ellipse at 50% 38%, transparent 0%, rgba(10,18,32,0.4) 72%, rgba(10,18,32,0.88) 100%);
+  }
+
+  .content{ position:relative; z-index:2; }
+
+  /* ---------- NAV ---------- */
+  nav{
+    position:fixed;
+    top:0; left:0; right:0;
+    z-index:15;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:32px 8vw 0 8vw;
+  }
+  .logo{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:500;
+    font-size:0.95rem;
+    letter-spacing:0.1em;
+    color:var(--cyan-bright);
+  }
+  .logo span{color:var(--rust);}
+  .nav-links{ display:flex; gap:2.2rem; font-family:'JetBrains Mono', monospace; font-size:0.72rem; letter-spacing:0.08em; text-transform:uppercase; }
+  .nav-links a{ color:var(--paper-dim); text-decoration:none; transition:color .3s ease; }
+  .nav-links a:hover, .nav-links a:focus-visible{ color:var(--cyan-bright); }
+  @media (max-width:720px){ .nav-links{display:none;} }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-end;
+    padding:0 8vw 9vh;
+    position:relative;
+  }
+
+  .dwg-number{
+    position:absolute;
+    top:14vh;
+    right:8vw;
+    font-family:'JetBrains Mono', monospace;
+    font-size:clamp(5rem, 14vw, 11rem);
+    font-weight:400;
+    color:transparent;
+    -webkit-text-stroke:1px var(--line-strong);
+    line-height:1;
+    user-select:none;
+    pointer-events:none;
+  }
+
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.72rem;
+    letter-spacing:0.2em;
+    text-transform:uppercase;
+    color:var(--cyan-bright);
+    margin-bottom:1.6rem;
+    display:flex;
+    align-items:center;
+    gap:0.8rem;
+  }
+  .eyebrow::before{ content:''; width:32px; height:1px; background:var(--cyan); }
+
+  h1.headline{
+    font-family:'Instrument Serif', serif;
+    font-weight:400;
+    font-size:clamp(2.6rem, 7vw, 6rem);
+    line-height:1.0;
+    max-width:15ch;
+    color:var(--paper);
+  }
+  h1.headline em{ font-style:italic; color:var(--cyan-bright); }
+
+  .hero-sub{
+    margin-top:1.8rem;
+    max-width:42ch;
+    font-size:1rem;
+    line-height:1.65;
+    color:var(--paper-dim);
+    border-left:2px solid var(--rust);
+    padding-left:1.2rem;
+  }
+
+  .scroll-cue{
+    position:absolute;
+    bottom:6vh;
+    left:8vw;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.68rem;
+    letter-spacing:0.15em;
+    text-transform:uppercase;
+    color:var(--paper-dim);
+  }
+  .scroll-cue .dim-line{
+    width:60px; height:1px;
+    background:var(--cyan);
+    position:relative;
+  }
+  .scroll-cue .dim-line::before, .scroll-cue .dim-line::after{
+    content:''; position:absolute; top:-3px; width:1px; height:7px; background:var(--cyan);
+  }
+  .scroll-cue .dim-line::before{ left:0; }
+  .scroll-cue .dim-line::after{ right:0; }
+
+  /* ---------- SECTION SHELL ---------- */
+  section{ position:relative; padding:14vh 8vw; }
+
+  .sheet-tag{
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.68rem;
+    letter-spacing:0.15em;
+    color:var(--rust);
+    text-transform:uppercase;
+    margin-bottom:0.6rem;
+  }
+
+  .section-head{
+    display:grid;
+    grid-template-columns:1.1fr 0.9fr;
+    gap:3rem;
+    margin-bottom:9vh;
+    align-items:end;
+    border-bottom:1px solid var(--line-strong);
+    padding-bottom:3rem;
+  }
+  @media (max-width:820px){ .section-head{grid-template-columns:1fr;} }
+
+  .section-head h2{
+    font-family:'Instrument Serif', serif;
+    font-weight:400;
+    font-size:clamp(1.9rem, 4vw, 3rem);
+    line-height:1.08;
+  }
+  .section-head p{
+    color:var(--paper-dim);
+    line-height:1.7;
+    font-size:0.96rem;
+    max-width:46ch;
+  }
+
+  /* ---------- FLOORS (blueprint dimensioned rows) ---------- */
+  .floor-row{
+    display:grid;
+    grid-template-columns:90px 1fr 1fr 130px;
+    gap:2rem;
+    align-items:center;
+    padding:3.4rem 0;
+    border-bottom:1px solid var(--line);
+    opacity:0.2;
+    transform:translateX(-16px);
+    transition:opacity .6s ease, transform .6s ease;
+  }
+  .floor-row.in-view{ opacity:1; transform:translateX(0); }
+  @media (max-width:900px){
+    .floor-row{grid-template-columns:60px 1fr; row-gap:0.8rem;}
+    .floor-row .floor-desc{grid-column:1/-1;}
+    .floor-row .floor-dim{grid-column:1/-1; justify-self:start;}
+  }
+
+  .floor-index{
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.78rem;
+    color:var(--cyan);
+  }
+  .floor-name{
+    font-family:'Instrument Serif', serif;
+    font-size:clamp(1.3rem,2.4vw,1.85rem);
+    color:var(--paper);
+  }
+  .floor-desc{ color:var(--paper-dim); font-size:0.93rem; line-height:1.6; }
+  .floor-dim{
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.75rem;
+    color:var(--cyan-bright);
+    text-align:right;
+    border-top:1px dashed var(--line-strong);
+    padding-top:0.5rem;
+  }
+
+  /* ---------- LISTINGS (drawn as elevation sheets) ---------- */
+  .listing-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:1px;
+    background:var(--line-strong);
+    border:1px solid var(--line-strong);
+  }
+  @media (max-width:900px){ .listing-grid{grid-template-columns:1fr;} }
+
+  .listing{
+    background:var(--bg-soft);
+    padding:2.2rem 2rem 1.6rem;
+    display:flex;
+    flex-direction:column;
+    gap:1.4rem;
+  }
+  .listing .elevation{ width:100%; height:140px; position:relative; }
+  .listing .elevation svg{ width:100%; height:100%; }
+  .listing .sheet-code{
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.65rem;
+    color:var(--paper-dim);
+    letter-spacing:0.1em;
+  }
+  .listing h3{
+    font-family:'Instrument Serif', serif;
+    font-weight:400;
+    font-size:1.5rem;
+    margin:0.3rem 0 0.2rem;
+  }
+  .listing .place{
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.68rem;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--cyan-bright);
+  }
+  .listing .meta{
+    display:flex;
+    justify-content:space-between;
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.78rem;
+    color:var(--paper-dim);
+    border-top:1px dashed var(--line-strong);
+    padding-top:1rem;
+  }
+  .listing .price{ color:var(--rust); }
+
+  /* ---------- STATS ---------- */
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:2rem;
+    border-top:1px solid var(--line-strong);
+    border-bottom:1px solid var(--line-strong);
+    padding:6vh 0;
+  }
+  @media (max-width:820px){ .stats{grid-template-columns:repeat(2,1fr);} }
+  .stat-num{ font-family:'Instrument Serif', serif; font-size:clamp(2rem,4vw,3rem); color:var(--cyan-bright); }
+  .stat-label{ margin-top:0.5rem; font-family:'JetBrains Mono', monospace; font-size:0.68rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--paper-dim); }
+
+  /* ---------- TESTIMONIAL ---------- */
+  .testimonial{ max-width:54ch; margin:0 auto; text-align:center; padding:16vh 8vw; }
+  .testimonial blockquote{
+    font-family:'Instrument Serif', serif;
+    font-style:italic;
+    font-size:clamp(1.4rem,3vw,2.1rem);
+    line-height:1.4;
+    color:var(--paper);
+  }
+  .testimonial cite{
+    display:block; margin-top:2rem; font-style:normal;
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.7rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--paper-dim);
+  }
+
+  /* ---------- CTA ---------- */
+  .cta{ text-align:center; padding:16vh 8vw 10vh; }
+  .cta h2{
+    font-family:'Instrument Serif', serif;
+    font-weight:400;
+    font-size:clamp(2.2rem,6vw,4.2rem);
+    line-height:1.05;
+    max-width:16ch;
+    margin:0 auto 2.2rem;
+  }
+  .cta h2 em{ font-style:italic; color:var(--cyan-bright); }
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    gap:0.7rem;
+    padding:1rem 2.2rem;
+    border:1px solid var(--rust);
+    color:var(--rust);
+    text-decoration:none;
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.78rem;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    transition:all .3s ease;
+    background:transparent;
+  }
+  .btn:hover, .btn:focus-visible{ background:var(--rust); color:var(--bg); }
+
+  /* ---------- TITLE BLOCK FOOTER ---------- */
+  footer.titleblock{
+    border-top:1px solid var(--line-strong);
+    padding:0 8vw;
+  }
+  .tb-grid{
+    display:grid;
+    grid-template-columns:repeat(6, 1fr);
+    border-left:1px solid var(--line-strong);
+  }
+  @media (max-width:820px){ .tb-grid{grid-template-columns:repeat(2,1fr);} }
+  .tb-cell{
+    border-right:1px solid var(--line-strong);
+    border-bottom:1px solid var(--line-strong);
+    padding:1.1rem 1.2rem;
+  }
+  .tb-cell .k{
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.62rem;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--paper-dim);
+    margin-bottom:0.4rem;
+  }
+  .tb-cell .v{
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.82rem;
+    color:var(--cyan-bright);
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    .floor-row{transition:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="crop tl"></div>
+<div class="crop tr"></div>
+<div class="crop bl"></div>
+<div class="crop br"></div>
+<div class="side-label left">Strata Developments — Est. 2019</div>
+<div class="side-label right">Sheet 01 of 01 — Scale N.T.S.</div>
+
+<canvas id="scene"></canvas>
+<div class="vignette"></div>
+
+<div class="content">
+
+  <nav>
+    <div class="logo">STRATA<span>/04</span></div>
+    <div class="nav-links">
+      <a href="#story">Drawing Set</a>
+      <a href="#listings">Residences</a>
+      <a href="#contact">Enquire</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="dwg-number">005</div>
+    <div class="eyebrow">Drawing No. 004 — Rev. C</div>
+    <h1 class="headline">Every home,<br><em>drafted</em> before it's built.</h1>
+    <p class="hero-sub">STRATA designs residences the way a working drawing gets made — one dimensioned layer at a time. The structure behind this page is materializing, particle by particle, as you scroll.</p>
+    <div class="scroll-cue"><div class="dim-line"></div><span>Scroll to materialize</span></div>
+  </header>
+
+  <section id="story">
+    <div class="sheet-tag">Sheet 02 — Section Detail</div>
+    <div class="section-head">
+      <h2>Five layers.<br>Dimensioned, not decorated.</h2>
+      <p>We don't design from the roofline down. Every residence is drafted in five annotated layers — each one solving a specific problem of daily life before the elevation is ever rendered.</p>
+    </div>
+
+    <div class="floors" id="floors">
+      <div class="floor-row" data-floor="0">
+        <div class="floor-index">L—01</div>
+        <div class="floor-name">The Foundation</div>
+        <div class="floor-desc">Site engineering and orientation studies, plotted before a single wall is drawn.</div>
+        <div class="floor-dim">14'-6" × 22'-0"</div>
+      </div>
+      <div class="floor-row" data-floor="1">
+        <div class="floor-index">L—02</div>
+        <div class="floor-name">The Living Level</div>
+        <div class="floor-desc">Kitchens and living space arranged along mapped daylight paths.</div>
+        <div class="floor-dim">GFA 640 SQFT</div>
+      </div>
+      <div class="floor-row" data-floor="2">
+        <div class="floor-index">L—03</div>
+        <div class="floor-name">The Quiet Floor</div>
+        <div class="floor-desc">Bedrooms set back from street noise through material choice, not distance.</div>
+        <div class="floor-dim">R-38 Insul.</div>
+      </div>
+      <div class="floor-row" data-floor="3">
+        <div class="floor-index">L—04</div>
+        <div class="floor-name">The Garden Terrace</div>
+        <div class="floor-desc">Real soil depth for planting — a second garden lifted into the air.</div>
+        <div class="floor-dim">18" Soil Bed</div>
+      </div>
+      <div class="floor-row" data-floor="4">
+        <div class="floor-index">L—05</div>
+        <div class="floor-name">The Sky Line</div>
+        <div class="floor-desc">Sightlines fixed before the floor plan was ever finalised.</div>
+        <div class="floor-dim">270° View Arc</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="listings">
+    <div class="sheet-tag">Sheet 03 — Elevations</div>
+    <div class="section-head">
+      <h2>Three residences,<br>fully drafted.</h2>
+      <p>A limited release. Each follows the same five-layer method, adapted to its own site, light, and elevation.</p>
+    </div>
+
+    <div class="listing-grid">
+      <div class="listing">
+        <div class="elevation">
+          <svg viewBox="0 0 200 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="20" y="60" width="160" height="28" stroke="#7FB4C4" stroke-width="1"/>
+            <rect x="35" y="36" width="130" height="24" stroke="#7FB4C4" stroke-width="1"/>
+            <rect x="55" y="16" width="90" height="20" stroke="#B8DCE6" stroke-width="1"/>
+            <line x1="20" y1="92" x2="180" y2="92" stroke="#9AA6B8" stroke-width="1" stroke-dasharray="3 2"/>
+            <line x1="10" y1="60" x2="10" y2="88" stroke="#C05A2C" stroke-width="1"/>
+            <line x1="7" y1="60" x2="13" y2="60" stroke="#C05A2C" stroke-width="1"/>
+            <line x1="7" y1="88" x2="13" y2="88" stroke="#C05A2C" stroke-width="1"/>
+          </svg>
+        </div>
+        <div class="sheet-code">EL—01 / CASA MARLOW</div>
+        <div>
+          <div class="place">Ridgeline District</div>
+          <h3>Casa Marlow</h3>
+        </div>
+        <div class="meta"><span>5 Layers</span><span>4 Bed</span><span class="price">$2.4M</span></div>
+      </div>
+
+      <div class="listing">
+        <div class="elevation">
+          <svg viewBox="0 0 200 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="30" y="64" width="140" height="24" stroke="#7FB4C4" stroke-width="1"/>
+            <rect x="45" y="42" width="110" height="22" stroke="#7FB4C4" stroke-width="1"/>
+            <rect x="60" y="24" width="80" height="18" stroke="#B8DCE6" stroke-width="1"/>
+            <rect x="75" y="10" width="50" height="14" stroke="#B8DCE6" stroke-width="1"/>
+            <line x1="30" y1="90" x2="170" y2="90" stroke="#9AA6B8" stroke-width="1" stroke-dasharray="3 2"/>
+            <line x1="20" y1="64" x2="20" y2="88" stroke="#C05A2C" stroke-width="1"/>
+            <line x1="17" y1="64" x2="23" y2="64" stroke="#C05A2C" stroke-width="1"/>
+            <line x1="17" y1="88" x2="23" y2="88" stroke="#C05A2C" stroke-width="1"/>
+          </svg>
+        </div>
+        <div class="sheet-code">EL—02 / THE ALDERGATE</div>
+        <div>
+          <div class="place">Harborview</div>
+          <h3>The Aldergate</h3>
+        </div>
+        <div class="meta"><span>5 Layers</span><span>3 Bed</span><span class="price">$1.9M</span></div>
+      </div>
+
+      <div class="listing">
+        <div class="elevation">
+          <svg viewBox="0 0 200 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="15" y="58" width="170" height="30" stroke="#7FB4C4" stroke-width="1"/>
+            <rect x="30" y="30" width="140" height="28" stroke="#7FB4C4" stroke-width="1"/>
+            <rect x="50" y="12" width="100" height="18" stroke="#B8DCE6" stroke-width="1"/>
+            <line x1="15" y1="90" x2="185" y2="90" stroke="#9AA6B8" stroke-width="1" stroke-dasharray="3 2"/>
+            <line x1="6" y1="58" x2="6" y2="88" stroke="#C05A2C" stroke-width="1"/>
+            <line x1="3" y1="58" x2="9" y2="58" stroke="#C05A2C" stroke-width="1"/>
+            <line x1="3" y1="88" x2="9" y2="88" stroke="#C05A2C" stroke-width="1"/>
+          </svg>
+        </div>
+        <div class="sheet-code">EL—03 / SOMERLED COURT</div>
+        <div>
+          <div class="place">Northgate Hills</div>
+          <h3>Somerled Court</h3>
+        </div>
+        <div class="meta"><span>5 Layers</span><span>5 Bed</span><span class="price">$3.1M</span></div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div><div class="stat-num">128</div><div class="stat-label">Homes Delivered</div></div>
+      <div><div class="stat-num">14</div><div class="stat-label">Cities</div></div>
+      <div><div class="stat-num">9.6</div><div class="stat-label">Client Rating</div></div>
+      <div><div class="stat-num">05</div><div class="stat-label">Layers, Always</div></div>
+    </div>
+  </section>
+
+  <section class="testimonial">
+    <blockquote>"It felt less like buying a house and more like watching one get drafted, layer by layer, until it was ours."</blockquote>
+    <cite>— Homeowner, Casa Marlow</cite>
+  </section>
+
+  <section class="cta" id="contact">
+    <div class="sheet-tag" style="text-align:center;">Sheet 05 — Enquiry</div>
+    <h2>Ready to draft<br><em>your</em> next layer?</h2>
+    <a href="#" class="btn">Enquire with STRATA →</a>
+  </section>
+
+  <footer class="titleblock">
+    <div class="tb-grid">
+      <div class="tb-cell"><div class="k">Project</div><div class="v">Strata / 2026 Series</div></div>
+      <div class="tb-cell"><div class="k">Client</div><div class="v">Confidential</div></div>
+      <div class="tb-cell"><div class="k">Scale</div><div class="v">Not to Scale</div></div>
+      <div class="tb-cell"><div class="k">Drawn By</div><div class="v">Studio Strata</div></div>
+      <div class="tb-cell"><div class="k">Date</div><div class="v">2026</div></div>
+      <div class="tb-cell"><div class="k">Sheet</div><div class="v">01 of 01</div></div>
+    </div>
+  </footer>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+(function(){
+  const canvas = document.getElementById('scene');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.BasicShadowMap; // hard-edged, dramatic shadows — no soft PCF blur
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, window.innerWidth/window.innerHeight, 0.1, 100);
+  camera.position.set(0, 1.6, 9.5);
+
+  const building = new THREE.Group();
+  scene.add(building);
+
+  // Ground grid — blueprint plan reference
+  const grid = new THREE.GridHelper(14, 20, 0x3a5566, 0x1e2c3a);
+  grid.position.y = -1.6;
+  scene.add(grid);
+
+  // Low, raking "sun" — this is what casts the long dramatic shadows
+  const sun = new THREE.DirectionalLight(0xE9E4D6, 1.7);
+  sun.position.set(-11, 4.5, 7);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -20;
+  sun.shadow.camera.right = 20;
+  sun.shadow.camera.top = 20;
+  sun.shadow.camera.bottom = -20;
+  sun.shadow.camera.near = 0.5;
+  sun.shadow.camera.far = 45;
+  scene.add(sun);
+
+  const ambient = new THREE.AmbientLight(0x2b3d52, 0.55);
+  scene.add(ambient);
+  const rim = new THREE.DirectionalLight(0x7FB4C4, 0.4);
+  rim.position.set(6, 2, -8);
+  scene.add(rim);
+
+  // Ground plane — receives the long raking shadow across the blueprint grid
+  const groundGeo = new THREE.PlaneGeometry(80, 80);
+  const groundMat = new THREE.MeshStandardMaterial({ color:0x0c1526, roughness:1, metalness:0 });
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -1.601;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // Distant skyline silhouette — gives the pulled-back shot a horizon to feel monumental against
+  function makeSkylineTexture(){
+    const w = 1400, h = 360;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0,0,w,h);
+    let x = 0;
+    while(x < w){
+      const bw = 40 + Math.random()*90;
+      const bh = 60 + Math.random()*220;
+      ctx.fillStyle = 'rgba(20,32,50,0.9)';
+      ctx.fillRect(x, h - bh, bw, bh);
+      ctx.strokeStyle = 'rgba(127,180,196,0.35)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x, h - bh, bw, bh);
+      // occasional cyan window glow
+      for(let wy = h - bh + 10; wy < h - 8; wy += 16){
+        for(let wx = x + 6; wx < x + bw - 6; wx += 14){
+          if(Math.random() > 0.75){
+            ctx.fillStyle = 'rgba(184,220,230,0.5)';
+            ctx.fillRect(wx, wy, 4, 6);
+          }
+        }
+      }
+      x += bw + 6;
+    }
+    return new THREE.CanvasTexture(c);
+  }
+  const skylineTex = makeSkylineTexture();
+  const skylineMat = new THREE.MeshBasicMaterial({ map:skylineTex, transparent:true, depthWrite:false, opacity:0.85 });
+  const skyline = new THREE.Mesh(new THREE.PlaneGeometry(46, 11.8), skylineMat);
+  skyline.position.set(0, 4.0, -19);
+  scene.add(skyline);
+
+  // Soft circular sprite so particles read as glowing dust, not hard squares
+  function makeDotTexture(){
+    const size = 64;
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const ctx = c.getContext('2d');
+    const grad = ctx.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.55, 'rgba(255,255,255,0.9)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+    return new THREE.CanvasTexture(c);
+  }
+  const dotTexture = makeDotTexture();
+
+  const floorSpecs = [
+    { w:3.4, d:2.4, h:0.55, y:0,    bright:false },
+    { w:3.0, d:2.1, h:0.5,  y:0.6,  bright:false },
+    { w:2.5, d:1.8, h:0.5,  y:1.15, bright:false },
+    { w:2.0, d:1.5, h:0.45, y:1.68, bright:true  },
+    { w:1.5, d:1.2, h:0.4,  y:2.15, bright:true  }
+  ];
+
+  // Sample points along the 12 edges of a box, plus a lighter scatter across its faces —
+  // this gives a crisp structural silhouette (edges) with volumetric dust filling it in (faces)
+  function sampleBoxPoints(w, d, h, edgeCount, fillCount){
+    const pts = [];
+    const hw = w/2, hd = d/2, hh = h/2;
+    const corners = [
+      [-hw,-hh,-hd],[hw,-hh,-hd],[hw,-hh,hd],[-hw,-hh,hd],
+      [-hw, hh,-hd],[hw, hh,-hd],[hw, hh,hd],[-hw, hh,hd]
+    ];
+    const edgeIdx = [
+      [0,1],[1,2],[2,3],[3,0],
+      [4,5],[5,6],[6,7],[7,4],
+      [0,4],[1,5],[2,6],[3,7]
+    ];
+    const perEdge = Math.max(2, Math.floor(edgeCount / edgeIdx.length));
+    edgeIdx.forEach(([a,b]) => {
+      for(let i=0;i<perEdge;i++){
+        const t = i/(perEdge-1 || 1);
+        const p = [
+          corners[a][0] + (corners[b][0]-corners[a][0]) * t,
+          corners[a][1] + (corners[b][1]-corners[a][1]) * t,
+          corners[a][2] + (corners[b][2]-corners[a][2]) * t
+        ];
+        pts.push({ pos:p, edge:true });
+      }
+    });
+    for(let i=0;i<fillCount;i++){
+      const face = Math.floor(Math.random()*6);
+      let x,y,z;
+      const u = (Math.random()-0.5)*w, v = (Math.random()-0.5)*d, wgt = (Math.random()-0.5)*h;
+      if(face===0){ x=u; z=v; y=-hh; }
+      else if(face===1){ x=u; z=v; y=hh; }
+      else if(face===2){ x=-hw; y=wgt; z=v; }
+      else if(face===3){ x=hw; y=wgt; z=v; }
+      else if(face===4){ x=u; y=wgt; z=-hd; }
+      else { x=u; y=wgt; z=hd; }
+      pts.push({ pos:[x,y,z], edge:false });
+    }
+    return pts;
+  }
+
+  let allPoints = [];
+  floorSpecs.forEach((spec, floorIndex) => {
+    const raw = sampleBoxPoints(spec.w, spec.h, spec.d, 140, 260);
+    raw.forEach(p => {
+      allPoints.push({
+        assembled: [p.pos[0], p.pos[1] + spec.y, p.pos[2]],
+        edge: p.edge,
+        floorIndex,
+        bright: spec.bright
+      });
+    });
+  });
+
+  const count = allPoints.length;
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const dispersed = new Float32Array(count * 3);
+  const jitterSeed = new Float32Array(count * 3);
+  const jitterFreq = new Float32Array(count);
+
+  const cyanEdge = new THREE.Color(0xB8DCE6);
+  const cyanFill = new THREE.Color(0x9FC6D6);
+  const rust = new THREE.Color(0xC05A2C);
+
+  allPoints.forEach((p, i) => {
+    const dir = new THREE.Vector3(
+      p.assembled[0] + (Math.random()-0.5)*0.6,
+      p.assembled[1] + (Math.random()-0.5)*0.6 - 1.0,
+      p.assembled[2] + (Math.random()-0.5)*0.6
+    );
+    if(dir.length() < 0.001) dir.set(Math.random()-0.5, Math.random()-0.5, Math.random()-0.5);
+    dir.normalize();
+    const throwDist = 3.5 + Math.random()*6.5;
+    dispersed[i*3+0] = p.assembled[0] + dir.x * throwDist;
+    dispersed[i*3+1] = p.assembled[1] + dir.y * throwDist + (Math.random()-0.5)*2;
+    dispersed[i*3+2] = p.assembled[2] + dir.z * throwDist;
+
+    positions[i*3+0] = dispersed[i*3+0];
+    positions[i*3+1] = dispersed[i*3+1];
+    positions[i*3+2] = dispersed[i*3+2];
+
+    const col = p.edge ? (p.bright ? cyanEdge.clone().lerp(rust, 0.08) : cyanEdge) : cyanFill;
+    colors[i*3+0] = col.r;
+    colors[i*3+1] = col.g;
+    colors[i*3+2] = col.b;
+
+    jitterSeed[i*3+0] = Math.random()*Math.PI*2;
+    jitterSeed[i*3+1] = Math.random()*Math.PI*2;
+    jitterSeed[i*3+2] = Math.random()*Math.PI*2;
+    jitterFreq[i] = 0.4 + Math.random()*0.8;
+  });
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+  const material = new THREE.PointsMaterial({
+    size: 0.13,
+    map: dotTexture,
+    vertexColors: true,
+    transparent: true,
+    opacity: 1,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    sizeAttenuation: true
+  });
+
+  const particles = new THREE.Points(geometry, material);
+  building.add(particles);
+  building.position.y = -1.0;
+
+  const shadowCasters = [];
+  const shadowCasterMat = new THREE.MeshStandardMaterial({ color:0x000000, transparent:true, opacity:0.02 });
+  floorSpecs.forEach((spec) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(spec.w, spec.h, spec.d), shadowCasterMat);
+    mesh.position.set(0, spec.y, 0);
+    mesh.scale.y = 0.001;
+    mesh.castShadow = true;
+    building.add(mesh);
+    shadowCasters.push(mesh);
+  });
+
+  const posAttr = geometry.attributes.position;
+
+  function onResize(){
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+  window.addEventListener('resize', onResize);
+
+  let mouseX = 0, mouseY = 0;
+  window.addEventListener('mousemove', (e) => {
+    mouseX = (e.clientX / window.innerWidth - 0.5);
+    mouseY = (e.clientY / window.innerHeight - 0.5);
+  });
+
+  gsap.registerPlugin(ScrollTrigger);
+  gsap.ticker.lagSmoothing(0);
+
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // GSAP ScrollTrigger tracks progress across the whole document — handles resize,
+  // font-load layout shifts, and cross-browser scroll quirks automatically.
+  let rawProgress = 0;
+  ScrollTrigger.create({
+    trigger: document.body,
+    start: 'top top',
+    end: 'bottom bottom',
+    onUpdate: (self) => { rawProgress = self.progress; }
+  });
+  window.addEventListener('load', () => ScrollTrigger.refresh());
+
+  let smoothProgress = 0;
+
+  const clock = new THREE.Clock();
+  const floorCount = floorSpecs.length;
+  const revealSpan = 0.62;
+  const perFloor = revealSpan / floorCount;
+  const baseFov = 42;
+
+  // Camera keyframes: establish close, build up, then pull WAY back into a monumental
+  // wide shot against the skyline with a lower heroic angle, then settle in for the CTA.
+  const camKeys = [
+    { p:0.00, z:9.5,  y:1.6,  fov:baseFov },
+    { p:0.55, z:7.2,  y:1.1,  fov:baseFov },
+    { p:0.72, z:25.0, y:-0.6, fov:56 },
+    { p:0.85, z:22.5, y:-0.5, fov:56 },
+    { p:1.00, z:13.5, y:0.5,  fov:44 }
+  ];
+  function smoothstep(a,b,x){ const t = Math.min(Math.max((x-a)/(b-a),0),1); return t*t*(3-2*t); }
+  function getCamParams(progress){
+    for(let i=0;i<camKeys.length-1;i++){
+      const a = camKeys[i], b = camKeys[i+1];
+      if(progress >= a.p && progress <= b.p){
+        const t = smoothstep(a.p, b.p, progress);
+        return {
+          z: a.z + (b.z - a.z) * t,
+          y: a.y + (b.y - a.y) * t,
+          fov: a.fov + (b.fov - a.fov) * t
+        };
+      }
+    }
+    return camKeys[camKeys.length-1];
+  }
+
+  function animate(){
+    const t = clock.getElapsedTime();
+
+    // Trail the raw ScrollTrigger value slightly for a smoother, weighted scrub feel
+    smoothProgress += (rawProgress - smoothProgress) * 0.09;
+    const progress = smoothProgress;
+
+    const flooredEased = new Array(floorCount);
+    for(let fi=0; fi<floorCount; fi++){
+      const start = fi * perFloor * 0.8;
+      const local = Math.min(Math.max((progress - start) / perFloor, 0), 1);
+      flooredEased[fi] = local < 0.5 ? 4*local*local*local : 1 - Math.pow(-2*local+2, 3) / 2;
+      shadowCasters[fi].scale.y = Math.max(flooredEased[fi], 0.001);
+    }
+
+    for(let i=0;i<count;i++){
+      const floorIndex = allPoints[i].floorIndex;
+      const eased = flooredEased[floorIndex];
+
+      const ax = allPoints[i].assembled[0];
+      const ay = allPoints[i].assembled[1];
+      const az = allPoints[i].assembled[2];
+      const dx = dispersed[i*3+0];
+      const dy = dispersed[i*3+1];
+      const dz = dispersed[i*3+2];
+
+      let x = dx + (ax - dx) * eased;
+      let y = dy + (ay - dy) * eased;
+      let z = dz + (az - dz) * eased;
+
+      if(!prefersReduced){
+        const jitterAmt = (1 - eased) * 0.35 + 0.02;
+        const fx = jitterFreq[i];
+        x += Math.sin(t * fx + jitterSeed[i*3+0]) * jitterAmt;
+        y += Math.sin(t * fx * 1.3 + jitterSeed[i*3+1]) * jitterAmt;
+        z += Math.sin(t * fx * 0.7 + jitterSeed[i*3+2]) * jitterAmt;
+      }
+
+      posAttr.array[i*3+0] = x;
+      posAttr.array[i*3+1] = y;
+      posAttr.array[i*3+2] = z;
+    }
+    posAttr.needsUpdate = true;
+
+    const baseRotation = prefersReduced ? 0 : t * 0.08;
+    building.rotation.y = baseRotation + progress * Math.PI * 0.85;
+    building.rotation.x = mouseY * 0.12;
+
+    const cam = getCamParams(progress);
+    camera.position.x += (mouseX * 1.0 - camera.position.x) * 0.03;
+    camera.position.z += (cam.z - camera.position.z) * 0.045;
+    camera.position.y += (cam.y - camera.position.y) * 0.045;
+    if(Math.abs(camera.fov - cam.fov) > 0.01){
+      camera.fov += (cam.fov - camera.fov) * 0.06;
+      camera.updateProjectionMatrix();
+    }
+    camera.lookAt(0, 0.2, 0);
+
+    // Skyline fades in as the camera pulls back, so it doesn't clutter the close-up shots
+    skylineMat.opacity = Math.max(0, Math.min(1, (progress - 0.55) / 0.2)) * 0.85;
+
+    grid.material.opacity = 0.5;
+    grid.material.transparent = true;
+
+    renderer.render(scene, camera);
+  }
+  gsap.ticker.add(animate);
+
+  const rows = document.querySelectorAll('.floor-row');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(entry => { if(entry.isIntersecting) entry.target.classList.add('in-view'); });
+  }, { threshold: 0.3 });
+  rows.forEach(r => io.observe(r));
+})();
+</script>
+
+</body>
+</html>
